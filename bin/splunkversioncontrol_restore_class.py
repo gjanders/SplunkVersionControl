@@ -18,7 +18,7 @@ import platform
 import hashlib
 import fnmatch
 import urllib3
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, quote
 from splunkversioncontrol_utility import runOSProcess, get_password
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib"))
@@ -658,7 +658,7 @@ class SplunkVersionControlRestore:
         if 'origName' in config:
             origName = config['origName']
             del config['origName']
-            objExistsURL = "%s/%s?output_mode=json" % (url, origName)
+            objExistsURL = "%s/%s?output_mode=json" % (url, quote(origName, safe=''))
             logger.debug("i=\"%s\" URL=%s re-checking object exists URL due to name override from %s to original name of %s proxies_length=%s" % (self.stanza_name, objExistsURL, name, origName, len(self.proxies)))
             #Verify=false is hardcoded to workaround local SSL issues
             res = requests.get(objExistsURL, auth=auth, headers=headers, verify=self.sslVerify, proxies=self.proxies)
@@ -693,9 +693,9 @@ class SplunkVersionControlRestore:
         if objExists == True:
             createOrUpdate = "update"
             if origName:
-                url = url + "/" + origName
+                url = url + "/" + quote(origName, safe='')
             else:
-                url = url + "/" + name
+                url = url + "/" + quote(name, safe='')                
             del config["name"]
 
             #Cannot post type/stanza when updating field extractions or a few other object types, but require them for creation?!
@@ -822,7 +822,7 @@ class SplunkVersionControlRestore:
                 return False, message
             else:
                 #Macros always have the username in this URL context
-                objURL = "%s/servicesNS/%s/%s/configs/conf-macros/%s" % (self.splunk_rest, owner, app, name)
+                objURL = "%s/servicesNS/%s/%s/configs/conf-macros/%s" % (self.splunk_rest, owner, app, quote(name, safe=''))
                 logger.debug("i=\"%s\" name=%s of type=macro in app=%s URL=%s with owner=%s" % (self.stanza_name, name, app, objURL, owner))
 
             logger.debug("i=\"%s\" name=%s of type=macro in app=%s, received response=\"%s\"" % (self.stanza_name, name, app, res.text))
@@ -831,9 +831,9 @@ class SplunkVersionControlRestore:
         #If this is an app or globally scoped object use the nobody in the URL
         url = ""
         if objExists == True and sharing != "user":
-            url = "%s/servicesNS/nobody/%s/properties/macros/%s" % (self.splunk_rest, app, name)
+            url = "%s/servicesNS/nobody/%s/properties/macros/%s" % (self.splunk_rest, app, quote(name, safe=''))
         else:
-            url = "%s/servicesNS/%s/%s/properties/macros/%s" % (self.splunk_rest, owner, app, name)
+            url = "%s/servicesNS/%s/%s/properties/macros/%s" % (self.splunk_rest, owner, app, quote(name, safe=''))
 
         #Remove parts that cannot be posted to the REST API, sharing/owner we change later
         del config["sharing"]
@@ -848,7 +848,7 @@ class SplunkVersionControlRestore:
             result = False
         else:
             #Re-owning it, I've switched URL's again here but it seems to be working so will not change it
-            url = "%s/servicesNS/%s/%s/configs/conf-macros/%s/acl" % (self.splunk_rest, owner, app, name)
+            url = "%s/servicesNS/%s/%s/configs/conf-macros/%s/acl" % (self.splunk_rest, owner, app, quote(name, safe=''))
             payload = { "owner": owner, "sharing" : sharing }
             logger.info("i=\"%s\" Attempting to change ownership of type=macro name=%s via URL=%s to owner=%s in app=%s with sharing=%s" % (self.stanza_name, name, url, owner, app, sharing))
             res = requests.post(url, auth=auth, headers=headers, verify=self.sslVerify, data=payload, proxies=self.proxies)
@@ -870,7 +870,7 @@ class SplunkVersionControlRestore:
         logger.info("i=\"%s\" user=%s, attempting to restore name=%s in app=%s of type=macro in scope=%s, restore_as_user=%s, admin_level=%s" % (self.stanza_name, user, name, app, scope, restore_as_user, admin_level))
         #servicesNS/-/-/properties/macros doesn't show private macros so using /configs/conf-macros to find all the macros
         #again with count=-1 to find all the available macros
-        url = self.splunk_rest + "/servicesNS/-/" + app + "/configs/conf-macros/" + name + "?output_mode=json"
+        url = self.splunk_rest + "/servicesNS/-/" + app + "/configs/conf-macros/" + quote(name, safe='') + "?output_mode=json"
         logger.debug("i=\"%s\" Running requests.get() on url=%s with user=%s in app=%s for type=macro proxies_length=%s" % (self.stanza_name, url, self.destUsername, app, len(self.proxies)))
 
         #Determine scope that we will attempt to restore

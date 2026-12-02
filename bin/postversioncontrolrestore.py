@@ -7,6 +7,7 @@ import re
 import logging
 from logging.config import dictConfig
 import urllib3
+from urllib.parse import quote
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib"))
 
@@ -114,7 +115,7 @@ class SVCPostRestore(GeneratingCommand):
         body['splunk_vc_name'] = self.splunk_vc_name
         body['app'] = self.app
         body['type'] = self.type
-        body['obj_name'] = self.obj_name
+        body['obj_name'] = quote(self.obj_name, safe='')
         body['tag'] = self.tag
         body['restoreAsUser'] = self.restoreAsUser
         body['scope'] = self.scope
